@@ -157,6 +157,8 @@ namespace Memory
 			<< " | count : " << poolEntry.pool->GetTotalCount();
 #endif
 
+		delete poolEntry.pool;
+
 		return poolList.Erase(poolEntry.handle);
 	}
 

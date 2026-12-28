@@ -41,12 +41,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(other);
+					ObjectPtr<T>::operator=(other);
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -56,12 +52,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(std::move(other));
+					ObjectPtr<T>::operator=(std::move(other));
+					GetCollector().AddRoot(this);
 				}
 				
 				return *this;
@@ -71,12 +63,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(other);
+					ObjectPtr<T>::operator=(other);
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -86,12 +74,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(std::move(other));
+					ObjectPtr<T>::operator=(std::move(other));
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -138,12 +122,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(other);
+					ObjectPtr<T[]>::operator=(other);
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -153,12 +133,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(std::move(other));
+					ObjectPtr<T[]>::operator=(std::move(other));
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -168,12 +144,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(other);
+					ObjectPtr<T[]>::operator=(other);
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
@@ -183,12 +155,8 @@ namespace Memory
 			{
 				if (this != &other)
 				{
-					if (this->IsValid())
-					{
-						GetCollector().RemoveRoot(this);
-					}
-
-					ObjectPtr::operator=(std::move(other));
+					ObjectPtr<T[]>::operator=(std::move(other));
+					GetCollector().AddRoot(this);
 				}
 
 				return *this;
