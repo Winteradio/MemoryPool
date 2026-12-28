@@ -27,7 +27,7 @@ namespace Memory
 
 			ObjectPtr(const IAccessor* accessor)
 				: m_accessor(accessor)
-				, m_instance(static_cast<T*>(accessor->GetPointer()))
+				, m_instance(nullptr != accessor ? static_cast<T*>(accessor->GetPointer()) : nullptr)
 			{}
 
 			ObjectPtr(const ObjectPtr& other)

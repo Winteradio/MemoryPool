@@ -18,7 +18,7 @@ A C++ library that allocates objects in per-type pools and collects objects that
 
 ## Example
 
-With the static build, the collector reaches the weapon through the hero. The pool size is 1 MiB and the purge budget is 1 millisecond.
+The collector reaches the weapon through the hero. The pool size is 1 MiB and the purge budget is 1 millisecond.
 
 ```cpp
 #include <Memory/include/Memory.h>
@@ -49,23 +49,22 @@ int main()
 
 ## Build
 
-Tested on Windows with MSVC in Release mode. Use CMake 3.20 or later. **Build statically to use garbage collection.**
+Tested on Windows with MSVC in Release mode. Use CMake 3.20 or later.
 
 ```sh
 git clone --recursive https://github.com/Winteradio/MemoryPool.git
 cd MemoryPool
-cmake -S . -B build -DLIBRARY_TYPE=STATIC
+cmake -S . -B build
 cmake --build build --config Release
 ```
 
-The build includes `build/Release/Demo.exe` by default.
+The default build produces a shared library and `build/Release/Demo.exe`. Add `-DLIBRARY_TYPE=STATIC` to the configure command for a static library.
 
 ## Limits
 
-- In the default Windows shared build, each DLL has its own `TypeInfo` for the same type. Address comparisons fail, so Mark misses member pointers and the collector reclaims live children.
 - Other threads must stop changing objects during collection ([#16](https://github.com/Winteradio/MemoryPool/issues/16)).
 - The collector cannot see pointer members without `PROPERTY`.
-- Construct a `RootPtr` from the object. Assignment to an existing `RootPtr` does not register it as a root.
+- An `ObjectPtr` is not reset when its object is collected. Do not use one that no root can reach.
 
 ## Related
 

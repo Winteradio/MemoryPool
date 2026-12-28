@@ -9,6 +9,12 @@
 class Monster
 {
     GENERATE(Monster);
+
+public :
+    Monster() { s_count++; }
+    ~Monster() { s_count--; }
+
+    static inline int s_count = 0;
 };
 
 class Weapon
@@ -31,6 +37,11 @@ class Object : public IObject
     GENERATE(Object);
 
 public :
+    Object() : m_Hp(0.f) { s_count++; }
+    ~Object() { s_count--; }
+
+    static inline int s_count = 0;
+
     PROPERTY(m_Weapon);
     Memory::ObjectPtr<Weapon> m_Weapon;
 
@@ -86,20 +97,20 @@ private :
     int m_id;
 };
 
-void ExampleCasting()
+bool ExampleCasting()
 {
     Memory::ObjectPtr<Object> ptr = Memory::MakePtr<Object>();
     if (!ptr)
     {
         LOGERROR() << "[Demo] Failed to create Object";
-        return;
+        return false;
     }
 
     ptr->m_Potions = Memory::MakeArray<Potion>(20);
     if (!ptr->m_Potions)
     {
         LOGERROR() << "[Demo] Failed to create Potion array";
-        return;
+        return false;
     }
 
     for (size_t index = 0; index < 20; index++)
@@ -119,7 +130,7 @@ void ExampleCasting()
         if (!object || !objectConst || !constObject || !constObjectConst)
         {
             LOGERROR() << "[Demo] Upcast produced an invalid ObjectPtr";
-            return;
+            return false;
         }
 
         auto& ref = *constObject;
@@ -141,7 +152,7 @@ void ExampleCasting()
         if (!child)
         {
             LOGERROR() << "[Demo] Cast<Object> unexpectedly failed";
-            return;
+            return false;
         }
     }
 
@@ -151,7 +162,7 @@ void ExampleCasting()
         if (!child)
         {
             LOGERROR() << "[Demo] Cast<const Object> unexpectedly failed";
-            return;
+            return false;
         }
     }
 
@@ -161,7 +172,7 @@ void ExampleCasting()
         if (!child)
         {
             LOGERROR() << "[Demo] ConstCast<Object> unexpectedly failed";
-            return;
+            return false;
         }
     }
 
@@ -175,7 +186,7 @@ void ExampleCasting()
         if (wrongCast)
         {
             LOGERROR() << "[Demo] Cast<OtherObject> unexpectedly succeeded on an Object instance";
-            return;
+            return false;
         }
     }
 
@@ -184,16 +195,27 @@ void ExampleCasting()
     */
 
     LOGINFO() << "[Demo] ExampleCasting passed";
+
+    return true;
 }
 
-void ExampleGC()
+// Purge can stop on its time limit, so one call may not finish the cycle.
+void CollectAll()
+{
+    for (size_t index = 0; index < 10; index++)
+    {
+        Memory::Collect();
+    }
+}
+
+bool ExampleGC()
 {
     // Root: GC가 절대 수거하지 않는 뿌리 객체.
     Memory::RootPtr<World> world = Memory::MakePtr<World>();
     if (!world)
     {
         LOGERROR() << "[Demo] Failed to create root World";
-        return;
+        return false;
     }
 
     world->m_Object.Resize(10);
@@ -203,7 +225,7 @@ void ExampleGC()
         if (!world->m_Object[index])
         {
             LOGERROR() << "[Demo] Failed to create rooted Object at index " << index;
-            return;
+            return false;
         }
     }
 
@@ -214,7 +236,7 @@ void ExampleGC()
         if (!world->m_Monster[static_cast<int>(index)])
         {
             LOGERROR() << "[Demo] Failed to create rooted Monster at index " << index;
-            return;
+            return false;
         }
     }
 
@@ -223,7 +245,7 @@ void ExampleGC()
     if (!gcworld)
     {
         LOGERROR() << "[Demo] Failed to create non-root World";
-        return;
+        return false;
     }
 
     gcworld->m_Object.Resize(10);
@@ -233,7 +255,7 @@ void ExampleGC()
         if (!gcworld->m_Object[index])
         {
             LOGERROR() << "[Demo] Failed to create non-root Object at index " << index;
-            return;
+            return false;
         }
     }
 
@@ -244,55 +266,92 @@ void ExampleGC()
         if (!gcworld->m_Monster[static_cast<int>(index)])
         {
             LOGERROR() << "[Demo] Failed to create non-root Monster at index " << index;
-            return;
+            return false;
         }
     }
 
     // gcworld를 가리키던 유일한 로컬 핸들을 놓아서, 이 시점부터는 진짜로 아무도 참조하지 않게 만듦.
     gcworld = nullptr;
 
-    for (size_t index = 0; index < 10; index++)
-    {
-        Memory::Collect();
-    }
+    CollectAll();
 
-    // 루트는 여러 사이클을 거쳐도 항상 유효해야 함.
-    if (!world || !world->m_Object[0])
+    // The root keeps its 10 Objects and 100 Monsters, everything else must be destroyed.
+    // The pointers do not tell, because a collected object does not reset them.
+    if (Object::s_count != 10 || Monster::s_count != 100)
     {
-        LOGERROR() << "[Demo] Root World or its Object was collected unexpectedly";
-        return;
+        LOGERROR() << "[Demo] Expected 10 Objects and 100 Monsters after GC, got " << Object::s_count << " and " << Monster::s_count;
+        return false;
     }
 
     LOGINFO() << "[Demo] ExampleGC passed";
+
+    return true;
 }
 
-void ExampleRefPtr()
+bool ExampleRootAssign()
+{
+    // Drop what the earlier examples left behind.
+    CollectAll();
+    if (Object::s_count != 0 || Monster::s_count != 0)
+    {
+        LOGERROR() << "[Demo] Unreachable objects are still alive";
+        return false;
+    }
+
+    Memory::RootPtr<Object> object;
+    object = Memory::MakePtr<Object>();
+
+    Memory::RootPtr<Monster[]> monsters = Memory::MakeArray<Monster>(3);
+    monsters = Memory::MakeArray<Monster>(5);
+
+    CollectAll();
+    if (Object::s_count != 1 || Monster::s_count != 5)
+    {
+        LOGERROR() << "[Demo] Expected the assigned roots to keep 1 Object and 5 Monsters, got " << Object::s_count << " and " << Monster::s_count;
+        return false;
+    }
+
+    object = nullptr;
+
+    CollectAll();
+    if (Object::s_count != 0 || Monster::s_count != 5)
+    {
+        LOGERROR() << "[Demo] The cleared root still keeps its Object";
+        return false;
+    }
+
+    LOGINFO() << "[Demo] ExampleRootAssign passed";
+
+    return true;
+}
+
+bool ExampleRefPtr()
 {
     {
         Memory::RefPtr<TrackedResource> owner = Memory::MakeRef<TrackedResource>(1);
         if (!owner)
         {
             LOGERROR() << "[Demo] Failed to create TrackedResource(1)";
-            return;
+            return false;
         }
 
         if (owner->GetId() != 1)
         {
             LOGERROR() << "[Demo] TrackedResource(1) has unexpected id " << owner->GetId();
-            return;
+            return false;
         }
 
         Memory::RefCounted* refData = owner.GetRefData();
         if (nullptr == refData)
         {
             LOGERROR() << "[Demo] TrackedResource(1) has no ref data";
-            return;
+            return false;
         }
 
         if (refData->GetRefCount() != 1)
         {
             LOGERROR() << "[Demo] Expected ref count 1 right after creation, got " << refData->GetRefCount();
-            return;
+            return false;
         }
 
         {
@@ -301,41 +360,41 @@ void ExampleRefPtr()
             if (refData->GetRefCount() != 2)
             {
                 LOGERROR() << "[Demo] Expected ref count 2 after copy, got " << refData->GetRefCount();
-                return;
+                return false;
             }
 
             // 얕은 복사가 아니라 같은 인스턴스를 가리키는지 확인.
             if (shared.Get() != owner.Get())
             {
                 LOGERROR() << "[Demo] Copied RefPtr does not point to the same instance";
-                return;
+                return false;
             }
         }
         // shared가 스코프를 벗어나며 Release되었으므로 다시 1이어야 함(아직 owner가 살아있어 소멸은 안 됨).
         if (refData->GetRefCount() != 1)
         {
             LOGERROR() << "[Demo] Expected ref count 1 after scoped copy released, got " << refData->GetRefCount();
-            return;
+            return false;
         }
 
         Memory::RefPtr<TrackedResource> moved = std::move(owner);
         if (owner)
         {
             LOGERROR() << "[Demo] Move should have left the source RefPtr empty";
-            return;
+            return false;
         }
 
         if (!moved || moved->GetId() != 1)
         {
             LOGERROR() << "[Demo] Move did not transfer ownership correctly";
-            return;
+            return false;
         }
 
         // owner를 마지막으로 놓기 전, 소멸이 아직 안 일어났는지 확인.
         if (refData->GetRefCount() != 1)
         {
             LOGERROR() << "[Demo] Expected ref count 1 after move, got " << refData->GetRefCount();
-            return;
+            return false;
         }
 
         // 여기서 moved가 스코프를 벗어나며 마지막 참조가 사라지고, TrackedResource(1)의
@@ -343,20 +402,24 @@ void ExampleRefPtr()
     }
 
     LOGINFO() << "[Demo] ExampleRefPtr passed";
+
+    return true;
 }
 
 int MAIN()
 {
     Log::Init(1024, Log::Enum::eMode_Print, Log::Enum::eLevel_Type | Log::Enum::eLevel_Time);
+    // Pool size in bytes, Purge time limit in milliseconds.
     Memory::Init(1024, 100);
 
-    ExampleCasting();
-    ExampleGC();
-    ExampleRefPtr();
+    bool passed = ExampleCasting();
+    passed = ExampleGC() && passed;
+    passed = ExampleRootAssign() && passed;
+    passed = ExampleRefPtr() && passed;
 
     Memory::Release();
 
     system("pause");
 
-    return 0;
+    return passed ? 0 : 1;
 }

@@ -66,6 +66,8 @@ namespace Memory
 			<< " | count : " << arrayEntry.array->GetTotalCount();
 #endif
 
+		delete arrayEntry.array;
+
 		return m_arrayList.Erase(arrayEntry.handle);
 	}
 
