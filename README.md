@@ -72,12 +72,15 @@ int main()
 - The first configure downloads googletest
 
 ```sh
-git clone --recursive https://github.com/Winteradio/MemoryPool.git
+git clone https://github.com/Winteradio/MemoryPool.git
 cd MemoryPool
+git submodule update --init
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
+
+Do not use `--recursive`. The build only uses the submodules at the top level.
 
 The tests are in `demofile` and build as `Demo`.
 
