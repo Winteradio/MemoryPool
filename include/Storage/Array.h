@@ -46,7 +46,7 @@ namespace Memory
 			m_paddingSize = accessorSize + paddingSize;
 			m_chunkSize = instanceSize;
 			m_totalCount = instanceCount;
-			m_memory = m_arena.Allocate(m_paddingSize + (m_chunkSize * m_totalCount));
+			m_memory = m_arena.allocate(m_paddingSize + (m_chunkSize * m_totalCount));
 		}
 
 		void Clear()
@@ -63,7 +63,7 @@ namespace Memory
 				accessor->Destruct();
 				accessor->~IAccessor();
 
-				m_arena.Deallocate(m_memory);
+				m_arena.deallocate(m_memory);
 			}
 
 			m_status = eStatus::eNone;

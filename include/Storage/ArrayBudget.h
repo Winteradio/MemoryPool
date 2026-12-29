@@ -5,6 +5,8 @@
 
 #include "Storage/Array.h"
 
+#include <string>
+
 namespace Memory
 {
 	class TimeLimit;
