@@ -1,6 +1,8 @@
 #ifndef __MEMORY_ISTORAGE_H__
 #define __MEMORY_ISTORAGE_H__
 
+#include <cstddef>
+
 namespace Memory
 {
 	class IAccessor;

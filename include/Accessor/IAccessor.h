@@ -2,6 +2,7 @@
 #define __MEMORY_IACCESSOR_H__
 
 #include <cstdint>
+#include <cstddef>
 
 namespace Memory
 {
