@@ -50,7 +50,7 @@ namespace Memory
 
 				m_chunkSize = chunkSize;
 				m_totalCount = memorySize / m_chunkSize;
-				m_memory = m_arena.allocate(m_totalCount * m_chunkSize, chunkAlignSize);
+				m_memory = m_arena.Allocate(m_totalCount * m_chunkSize, chunkAlignSize);
 				if (nullptr == m_memory)
 				{
 					return;
@@ -93,7 +93,7 @@ namespace Memory
 				m_usedList.Clear();
 				m_deadList.Clear();
 
-				m_arena.deallocate(m_memory);
+				m_arena.Deallocate(m_memory);
 			}
 
 			IAccessor* Acquire() override
