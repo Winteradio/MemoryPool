@@ -33,6 +33,14 @@ public :
     static inline int s_count = 0;
 };
 
+class alignas(64) CacheLine
+{
+    GENERATE(CacheLine);
+
+public :
+    int m_value = 0;
+};
+
 class Weapon
 {
     GENERATE(Weapon);
@@ -146,6 +154,43 @@ TEST(ObjectPtr, MakeArray)
     {
         // operator[] does not check the range, so access only the allocated count (20).
         EXPECT_EQ(&ptr->m_Potions[index], &ptr->m_Potions[0] + index);
+    }
+}
+
+TEST(ObjectPtr, Alignment)
+{
+    for (int count = 0; count < 16; count++)
+    {
+        auto single = Memory::MakePtr<CacheLine>();
+        ASSERT_TRUE(single);
+        EXPECT_EQ(reinterpret_cast<uintptr_t>(&(*single)) % alignof(CacheLine), 0u);
+
+        auto array = Memory::MakeArray<CacheLine>(3);
+        ASSERT_TRUE(array);
+        EXPECT_EQ(reinterpret_cast<uintptr_t>(&array[0]) % alignof(CacheLine), 0u);
+    }
+}
+
+TEST(Pool, HugeInitFails)
+{
+    Memory::Pool<char> pool;
+    pool.Init(SIZE_MAX);
+    EXPECT_EQ(pool.Acquire(), nullptr);
+
+    Memory::Array<int> array;
+    array.Init(SIZE_MAX / 2);
+    EXPECT_EQ(array.Acquire(), nullptr);
+}
+
+// The chunk of the small type must keep the alignment of the accessor of the next chunk
+TEST(Pool, ChunkKeepsAccessorAlignment)
+{
+    Memory::Pool<char> pool;
+    pool.Init(1024);
+
+    for (int count = 0; count < 4; count++)
+    {
+        EXPECT_EQ(reinterpret_cast<uintptr_t>(pool.Acquire()) % alignof(Memory::Accessor<char>), 0u);
     }
 }
 

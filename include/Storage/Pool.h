@@ -39,7 +39,10 @@ namespace Memory
 				const size_t paddingSize = (alignSize - (accessorSize % alignSize)) % alignSize;
 				const size_t instanceSize = sizeof(T);
 
-				const size_t chunkSize = accessorSize + paddingSize + instanceSize;
+				// The next chunk starts with the accessor, so the chunk keeps the alignment of both
+				const size_t chunkAlignSize = (alignSize > alignof(Accessor<T>)) ? alignSize : alignof(Accessor<T>);
+				const size_t dataSize = accessorSize + paddingSize + instanceSize;
+				const size_t chunkSize = ((dataSize + chunkAlignSize - 1) / chunkAlignSize) * chunkAlignSize;
 				if (memorySize < chunkSize)
 				{
 					return;
@@ -47,7 +50,11 @@ namespace Memory
 
 				m_chunkSize = chunkSize;
 				m_totalCount = memorySize / m_chunkSize;
-				m_memory = m_arena.allocate(m_totalCount * m_chunkSize);
+				m_memory = m_arena.allocate(m_totalCount * m_chunkSize, chunkAlignSize);
+				if (nullptr == m_memory)
+				{
+					return;
+				}
 
 				m_freeList.Reserve(m_totalCount);
 				m_usedList.Reserve(m_totalCount);
