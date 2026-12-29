@@ -54,7 +54,7 @@ namespace Memory
 			m_chunkSize = instanceSize;
 			m_totalCount = instanceCount;
 			const size_t memoryAlignSize = (alignSize > alignof(Accessor<T>)) ? alignSize : alignof(Accessor<T>);
-			m_memory = m_arena.allocate(m_paddingSize + (m_chunkSize * m_totalCount), memoryAlignSize);
+			m_memory = m_arena.Allocate(m_paddingSize + (m_chunkSize * m_totalCount), memoryAlignSize);
 		}
 
 		void Clear()
@@ -71,7 +71,7 @@ namespace Memory
 				accessor->Destruct();
 				accessor->~IAccessor();
 
-				m_arena.deallocate(m_memory);
+				m_arena.Deallocate(m_memory);
 			}
 
 			m_status = eStatus::eNone;
