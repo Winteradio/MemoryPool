@@ -7,6 +7,8 @@
 #include "Accessor/Accessor.h"
 #include "TimeLimit.h"
 
+#include <cstdint>
+
 namespace Memory
 {
 	template<typename T>
@@ -43,10 +45,16 @@ namespace Memory
 			const size_t paddingSize = (alignSize - (accessorSize % alignSize)) % alignSize;
 			const size_t instanceSize = sizeof(T);
 
+			if (instanceCount > (SIZE_MAX - accessorSize - paddingSize) / instanceSize)
+			{
+				return;
+			}
+
 			m_paddingSize = accessorSize + paddingSize;
 			m_chunkSize = instanceSize;
 			m_totalCount = instanceCount;
-			m_memory = m_arena.allocate(m_paddingSize + (m_chunkSize * m_totalCount));
+			const size_t memoryAlignSize = (alignSize > alignof(Accessor<T>)) ? alignSize : alignof(Accessor<T>);
+			m_memory = m_arena.allocate(m_paddingSize + (m_chunkSize * m_totalCount), memoryAlignSize);
 		}
 
 		void Clear()
