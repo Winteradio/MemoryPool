@@ -11,10 +11,28 @@ A C++ library that allocates objects in per-type pools and collects objects that
 
 ## Design
 
-- **Pool selection.** `GetPool` searches Dense, Moderate, then Sparse pools to fill the busiest pools first. Objects stay in place because `ObjectPtr` stores raw addresses.
-- **Ownership.** A `RootPtr` registers a starting point for collection. An `ObjectPtr` is a handle that does not root its target. For separate reference counting, `RefPtr` uses an atomic counter.
-- **Prepare and Mark.** Prepare clears marks and pushes roots onto a stack. Mark uses the stack to follow registered properties depth first without recursive calls between objects.
-- **Sweep and Purge.** Sweep lists unmarked objects for destruction. Only Purge checks the time budget, so unfinished destruction can resume on the next call. All four stages run on the calling thread.
+### Pools
+
+- Each type has its own pools
+- `GetPool` searches Dense, Moderate, then Sparse pools, so the busiest pools fill first
+- Objects never move, because `ObjectPtr` stores the raw address
+
+### Pointers
+
+| Pointer | Role |
+|---|---|
+| `RootPtr` | Starting point of the collection |
+| `ObjectPtr` | Handle that does not keep its target alive by itself |
+| `RefPtr` | Separate reference counting with an atomic counter |
+
+### Garbage Collection
+
+1. **Prepare** clears the marks and pushes the roots onto a stack
+2. **Mark** follows the registered properties with the stack, without recursion between objects
+3. **Sweep** lists the unmarked objects
+4. **Purge** destroys them within the time budget and resumes on the next call
+
+All four stages run on the calling thread.
 
 ## Example
 
@@ -49,26 +67,39 @@ int main()
 
 ## Build
 
-Tested on Windows with MSVC in Release mode. Use CMake 3.20 or later.
+- Requires CMake 3.20 or later
+- Tested on Windows (MSVC) and Linux (GCC 13, Clang 18)
+- The first configure downloads googletest
 
 ```sh
 git clone --recursive https://github.com/Winteradio/MemoryPool.git
 cd MemoryPool
 cmake -S . -B build
 cmake --build build --config Release
+ctest --test-dir build -C Release
 ```
 
-The default build produces a shared library and `build/Release/Demo.exe`. Add `-DLIBRARY_TYPE=STATIC` to the configure command for a static library.
+The tests are in `demofile` and build as `Demo`.
+
+| Option | Effect |
+|---|---|
+| `-DCMAKE_BUILD_TYPE=Release` | Release build on Linux |
+| `-DMEMORY_DEMO_FILE=OFF` | Skip the tests and the googletest download |
+| `-DLIBRARY_TYPE=STATIC` | Build a static library (default: `SHARED`) |
 
 ## Limits
 
-- Other threads must stop changing objects during collection ([#16](https://github.com/Winteradio/MemoryPool/issues/16)).
-- The collector cannot see pointer members without `PROPERTY`.
-- An `ObjectPtr` is not reset when its object is collected. Do not use one that no root can reach.
+- Other threads must stop changing objects during a collection ([#16](https://github.com/Winteradio/MemoryPool/issues/16))
+- The collector cannot see pointer members without `PROPERTY`
+- An `ObjectPtr` is not reset when its object is collected, so do not use one that no root can reach
 
 ## Related
 
-[Reflection](https://github.com/Winteradio/Reflection) supplies the properties that Mark follows. [Container](https://github.com/Winteradio/Container) supplies the traversal stack.
+| Repository | Relation |
+|---|---|
+| [Reflection](https://github.com/Winteradio/Reflection) | Supplies the properties that Mark follows |
+| [Container](https://github.com/Winteradio/Container) | Supplies the arena and the traversal stack |
+| [ECS](https://github.com/Winteradio/ECS-with-Scene-and-Node), [Game-Engine](https://github.com/Winteradio/Game-Engine) | Use the object handles |
 
 ## License
 

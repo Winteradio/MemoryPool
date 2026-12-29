@@ -6,6 +6,8 @@
 
 #include "Storage/Pool.h"
 
+#include <string>
+
 namespace Memory
 {
 	class TimeLimit;

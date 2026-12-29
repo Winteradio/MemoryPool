@@ -98,5 +98,7 @@ option(MEMORY_DEMO_FILE "Build the demo file" ON)
 if (MEMORY_DEMO_FILE)
     message(STATUS "# Create the demofile project")
 
+    include(${CMAKE_SOURCE_DIR}/external/CMake/Test.cmake)
+
     add_subdirectory(${MAIN_DIR}/demofile)
 endif()
